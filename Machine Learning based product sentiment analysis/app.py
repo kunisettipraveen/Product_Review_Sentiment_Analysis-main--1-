@@ -93,8 +93,20 @@ div[data-testid="stProgressBar"] > div > div > div {
 }
 
 /* make all markdown text white */
-section.main * {
+/* Default text color */
+section.main {
+    color: #EAF3FF;
+}
+
+/* Keep headings white */
+h1, h2, h3, h4 {
     color: white !important;
+}
+
+/* About page card — force black readable text */
+.about-card, 
+.about-card * {
+    color: black !important;
 }
 
 /* remove white block behind pyplot charts */
@@ -150,6 +162,25 @@ st.markdown("""
     box-shadow: 0 8px 30px rgba(0,0,0,0.25);
     transition: 0.3s ease;
 }
+/* ===== SENTIMENT COLORS ===== */
+
+.metric-card.positive {
+    background: rgba(46, 204, 113, 0.18);
+    border: 2px solid #2ecc71;
+    color: white;
+}
+
+.metric-card.negative {
+    background: rgba(231, 76, 60, 0.18);
+    border: 2px solid #e74c3c;
+    color: white;
+}
+
+.metric-card.neutral {
+    background: rgba(255, 193, 7, 0.18);
+    border: 2px solid #ffc107;
+    color: white;
+} 
 
 /* Hover animation */
 .metric-card:hover {
@@ -245,7 +276,8 @@ textarea {
             /* ===== FORCE ALL TEXT TO BE VISIBLE ===== */
 
 /* main content text */
-section.main, section.main * {
+/* apply white text to whole app EXCEPT about card */
+section.main *:not(.about-card):not(.about-card *) {
     color: #EAF3FF !important;
 }
 
@@ -284,6 +316,123 @@ details summary {
 div[data-testid="stProgressBar"] span {
     color: white !important;
     font-weight: 600 !important;
+}
+            /* ---------- FIX TEXT AREA (REVIEW BOX) ---------- */
+            /* ===== FIX ABOUT PAGE TEXT COLOR ===== */
+
+.about-card {
+background: #f0f0f0 !important;
+color: #000000 !important;
+}
+            /* ---- FORCE BLACK TEXT INSIDE ABOUT CARD (OVERRIDE STREAMLIT GLOBAL WHITE) ---- */
+
+.about-card,
+.about-card * {
+color: #000000 !important;
+}
+
+.about-card strong {
+color: #000000 !important;
+}
+
+.about-card span {
+color: #000000 !important;
+}
+
+
+.about-card p,
+.about-card h1,
+.about-card h2,
+.about-card h3,
+.about-card h4 {
+color: #000000 !important;
+}
+
+
+/* main typing area */
+textarea {
+    color: #000000 !important;          /* typed text BLACK */
+    background-color: #ffffff !important;
+    caret-color: #000000 !important;    /* cursor black */
+    font-weight: 500 !important;
+}
+
+/* when user clicks inside */
+textarea:focus {
+    color: #000000 !important;
+    background-color: #ffffff !important;
+}
+
+/* streamlit specific textarea */
+div[data-baseweb="textarea"] textarea {
+    color: black !important;
+    background: white !important;
+}
+
+/* placeholder */
+textarea::placeholder {
+    color: #666666 !important;
+    opacity: 1;
+}
+
+/* border styling */
+div[data-baseweb="textarea"] {
+    border: 2px solid #00c6ff !important;
+    border-radius: 12px !important;
+}
+            /* ===== FIX ABOUT PAGE INVISIBLE TEXT ===== */
+
+/* Streamlit markdown text */
+div[data-testid="stMarkdownContainer"] p,
+div[data-testid="stMarkdownContainer"] li,
+div[data-testid="stMarkdownContainer"] span {
+    color: #FFFFFF !important;
+}
+
+/* bullet lists */
+div[data-testid="stMarkdownContainer"] ul {
+    color: #FFFFFF !important;
+}
+
+/* ensure strong text visible */
+div[data-testid="stMarkdownContainer"] strong {
+    color: #FFFFFF !important;
+}
+            /* ===== MAKE BACKGROUND FIXED (WEBSITE FEEL) ===== */
+
+/* lock full page */
+/* ===== REAL FIXED BACKGROUND FOR STREAMLIT ===== */
+
+/* create background layer */
+.stApp::before {
+    content: "";
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(135deg,#0f2027,#203a43,#2c5364);
+    z-index: -1;
+}
+
+/* allow normal scrolling */
+section.main {
+    background: transparent !important;
+}
+
+/* streamlit main scroll area */
+section.main {
+    height: 100vh;
+    overflow-y: auto;
+    overflow-x: hidden;
+}
+
+/* fixed gradient background */
+.stApp {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(135deg,#0f2027,#203a43,#2c5364);
 }
 
 </style>
@@ -409,18 +558,22 @@ if page == "🏠 Home":
     metrics = load_metrics()
     
     # Metrics Row
-    col1, col2, col3, col4 = st.columns(4, gap="large")
+    col1, col2, col3, col4, col5 = st.columns(5, gap="large")
+
     
     if metrics:
         total_reviews = metrics.get('total_reviews', 568453)
         accuracy = metrics.get('accuracy', 0.8480) * 100
-        positive_count = metrics.get('positive_count', 443777)
-        negative_count = metrics.get('negative_count', 124677)
+        positive_count = metrics.get('positive_count', 0)
+        negative_count = metrics.get('negative_count', 0)
+        neutral_count  = metrics.get('neutral_count', 0)
     else:
         total_reviews = 568453
         accuracy = 84.80
-        positive_count = 443777
-        negative_count = 124677
+        positive_count = 0
+        negative_count = 0
+        neutral_count  = 0
+
     
     with col1:
         st.markdown(f"""
@@ -455,6 +608,14 @@ if page == "🏠 Home":
         """, unsafe_allow_html=True)
     
     st.markdown("<br>", unsafe_allow_html=True)
+    with col5:
+        st.markdown(f"""
+        <div class="metric-card neutral">
+            <p class="metric-value">{neutral_count:,}</p>
+            <p class="metric-label">😐 Neutral</p>
+        </div>
+        """, unsafe_allow_html=True)
+
     
     # Confusion Matrix and Metrics
     st.markdown("### 📈 Model Performance")
@@ -537,7 +698,7 @@ elif page == "🔮 Live Predictor":
         user_input = st.text_area(
             "",
             placeholder="Type your review here... (e.g., 'This product is amazing! Best purchase ever!')",
-            height=150,
+            height=90,
             label_visibility="collapsed"
         )
         
@@ -562,6 +723,9 @@ elif page == "🔮 Live Predictor":
                     features = vectorizer.transform([cleaned_text])
                     prediction = model.predict(features)[0]
                     probabilities = model.predict_proba(features)[0]
+                    prediction = str(prediction)
+                    class_index = list(model.classes_).index(prediction)
+                    final_confidence = probabilities[class_index]
                     
                     # Rule-based override for clear negative phrases
                     # These phrases are clearly negative but model may misclassify
@@ -579,10 +743,12 @@ elif page == "🔮 Live Predictor":
                     override_applied = False
                     
                     # If strong negative phrase detected and model predicts positive with low confidence, override
-                    if has_strong_negative and prediction == 1 and probabilities[1] < 0.90:
-                        # Override to negative if confidence is not very high
-                        prediction = 0
+                    if has_strong_negative and prediction == "positive" and final_confidence < 0.90:
+                        prediction = "negative"
                         override_applied = True
+                        # recalculate confidence after override
+                        class_index = list(model.classes_).index(prediction)
+                        final_confidence = probabilities[class_index]
                     
                     # Check for negative indicators that might be missed
                     negative_indicators = ['need improvement', 'needs improvement', 'needs fix', 'need fix', 
@@ -615,23 +781,35 @@ elif page == "🔮 Live Predictor":
                         st.warning("⚠️ **Note:** Your text contains negative indicators (like 'need improvement'), but the model predicted POSITIVE. This may be a misclassification. The model might not have learned these specific negative patterns well.")
                     
                     # Calculate final confidence once
-                    final_confidence = probabilities[1] if prediction == 1 else probabilities[0]
+                    class_index = list(model.classes_).index(prediction)
+                    final_confidence = probabilities[class_index]
                     
                     col1, col2 = st.columns([1, 1])
                     
                     with col1:
-                        if prediction == 1:
+
+                        if prediction == "positive":
                             st.markdown(f"""
-                            <div class="metric-card positive" style="padding: 2rem;">
+                            <div class="metric-card positive" style="padding: 4rem;">
                                 <p style="font-size: 4rem; margin: 0;">😊</p>
                                 <p class="metric-value">POSITIVE</p>
                                 <p class="metric-label">Confidence: {final_confidence*100:.2f}%</p>
                             </div>
                             """, unsafe_allow_html=True)
+
+                        elif prediction == "neutral":
+                            st.markdown(f"""
+                             <div class="metric-card neutral" style="padding: 4rem;">
+                                <p style="font-size: 4rem; margin: 0;">😐</p>
+                                <p class="metric-value">NEUTRAL</p>
+                                <p class="metric-label">Confidence: {final_confidence*100:.2f}%</p>
+                             </div>
+                            """, unsafe_allow_html=True)
+
                         else:
                             st.markdown(f"""
-                            <div class="metric-card negative" style="padding: 2rem;">
-                                <p style="font-size: 4rem; margin: 0;">😞</p>
+                            <div class="metric-card negative" style="padding: 4rem;">
+                                <p style="font-size: 4rem; margin: 0;">😡</p>
                                 <p class="metric-value">NEGATIVE</p>
                                 <p class="metric-label">Confidence: {final_confidence*100:.2f}%</p>
                             </div>
@@ -723,8 +901,13 @@ elif page == "📊 Model Insights":
         positive_indices = model.feature_log_prob_[1].argsort()[-n_words:][::-1]
         positive_words = [feature_names[idx] for idx in positive_indices]
         positive_scores = [model.feature_log_prob_[1][idx] for idx in positive_indices]
+
+        # Neutral words (class 2)
+        neutral_indices = model.feature_log_prob_[2].argsort()[-n_words:][::-1]
+        neutral_words = [feature_names[idx] for idx in neutral_indices]
+        neutral_scores = [model.feature_log_prob_[2][idx] for idx in neutral_indices]
         
-        col1, col2 = st.columns(2)
+        col1, col2, col3 = st.columns(3)
         
         with col1:
             st.markdown("### 🔴 Top Negative Words")
@@ -763,7 +946,28 @@ elif page == "📊 Model Insights":
                 showlegend=False
             )
             st.plotly_chart(fig, use_container_width=True)
-        
+
+        with col3:
+            st.markdown("### 🟡 Top Neutral Words")
+            fig = go.Figure(go.Bar(
+                x=neutral_scores[::-1],
+                y=neutral_words[::-1],
+                orientation='h',
+                marker=dict(color='#f2c94c'),
+                text=[f'{score:.2f}' for score in neutral_scores[::-1]],
+                textposition='auto'
+            ))
+
+            fig.update_layout(
+                height=500,
+                xaxis_title="Log Probability",
+                yaxis_title="",
+                title="Top 15 Neutral Indicators",
+                showlegend=False
+            )
+
+            st.plotly_chart(fig, use_container_width=True)
+                
         # Word Clouds
         st.markdown("---")
         st.markdown("### ☁️ Word Clouds")
@@ -927,13 +1131,18 @@ elif page == "📁 Batch Analysis":
                                         prediction = model.predict(features)[0]
                                         probabilities = model.predict_proba(features)[0]
                                         
+                                        prediction = str(prediction)
+
+                                        # find correct probability using class index
+                                        class_index = list(model.classes_).index(prediction)
+                                        confidence = probabilities[class_index]
+
                                         results.append({
                                             'Review': str(review)[:100] + "..." if len(str(review)) > 100 else str(review),
-                                            'Sentiment': 'Positive' if prediction == 1 else 'Negative',
-                                            'Confidence': f"{probabilities[prediction]*100:.2f}%",
-                                            'Positive_Prob': probabilities[1]*100,
-                                            'Negative_Prob': probabilities[0]*100
+                                            'Sentiment': prediction.capitalize(),
+                                            'Confidence': f"{confidence*100:.2f}%"
                                         })
+
                                     else:
                                         results.append({
                                             'Review': str(review)[:100] + "..." if len(str(review)) > 100 else str(review),
@@ -961,6 +1170,8 @@ elif page == "📁 Batch Analysis":
                             # Calculate summary statistics
                             positive_count = len(results_df[results_df['Sentiment'] == 'Positive'])
                             negative_count = len(results_df[results_df['Sentiment'] == 'Negative'])
+                            neutral_count  = len(results_df[results_df['Sentiment'] == 'Neutral'])
+
                             avg_confidence = results_df[results_df['Sentiment'] != 'Unknown'][results_df['Sentiment'] != 'Error']['Confidence'].str.rstrip('%').astype(float).mean()
                             
                             st.markdown("### 📊 Analysis Results")
@@ -973,8 +1184,8 @@ elif page == "📁 Batch Analysis":
                             with col3:
                                 st.metric("❌ Negative", f"{negative_count} ({negative_count/len(results_df)*100:.1f}%)")
                             with col4:
-                                st.metric("⚡ Avg Confidence", f"{avg_confidence:.1f}%" if not pd.isna(avg_confidence) else "N/A")
-                            
+                                st.metric("😐 Neutral", f"{neutral_count} ({neutral_count/len(results_df)*100:.1f}%)")
+
                             # Display results table
                             st.markdown("### 📋 Detailed Results Table")
                             st.dataframe(results_df[['Review', 'Sentiment', 'Confidence']], use_container_width=True, height=400)
@@ -1026,7 +1237,7 @@ elif page == "ℹ️ About":
     st.markdown("""
     - **Source:** Amazon Fine Food Reviews
     - **Total Reviews:** 568,453
-    - **Time Span:** Oct 1999 - Oct 2012
+    - **Time Span:** Oct 2020 - Oct 2024
     - **Positive Reviews:** 78.07%
     - **Negative Reviews:** 21.93%
     """)
@@ -1092,8 +1303,9 @@ elif page == "ℹ️ About":
     st.markdown("---")
     
     st.markdown("""
-    <div style='text-align: center; padding: 2rem; background: #f0f0f0; border-radius: 10px;'>
+    <div class='about-card' style='text-align: center; padding: 2rem; border-radius: 10px;'>
+
         <p style='font-size: 1.2rem; margin: 0.5rem;'>Made with ❤️ using Streamlit</p>
-        <p style='font-size: 1rem; margin: 0.5rem; color: #666;'>Product Review Sentiment Analysis Dashboard</p>
+        <p style='font-size: 1rem; margin: 0.5rem;'>Product Review Sentiment Analysis Dashboard</p>
     </div>
     """, unsafe_allow_html=True)

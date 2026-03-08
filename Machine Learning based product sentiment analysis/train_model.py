@@ -88,6 +88,9 @@ def train_and_save_model(csv_path='Reviews.csv'):
     # Load data
     print("\n1. Loading data...")
     df = pd.read_csv(csv_path)
+    df = df.dropna(subset=['Text', 'Score'])
+
+    #df = df.sample(n=5000, random_state=42)  # Use a subset for faster training
     print(f"   ✓ Loaded {len(df)} reviews")
     
     # Create sentiment labels
@@ -96,9 +99,48 @@ def train_and_save_model(csv_path='Reviews.csv'):
     rating_column = 'Score'
     threshold = 3
     
-    df['sentiment'] = (df[rating_column] > threshold).astype(int)
-    positive_count = df['sentiment'].sum()
-    negative_count = len(df) - positive_count
+    # ---------- CREATE 3 SENTIMENT CLASSES ----------
+    def get_sentiment(score):
+        if score >= 4:
+            return "positive"
+        elif score == 3:
+            return "neutral"
+        else:
+            return "negative"
+
+    df['sentiment'] = df[rating_column].apply(get_sentiment)
+    from sklearn.utils import resample
+
+# ---------------- BALANCE DATA ----------------
+    # ---------- CREATE 3 CLASS DATASETS ----------
+    df_pos = df[df['sentiment'] == 'positive']
+    df_neg = df[df['sentiment'] == 'negative']
+    df_neu = df[df['sentiment'] == 'neutral']
+
+    print("\nBefore balancing:")
+    print("Positive:", len(df_pos))
+    print("Neutral:", reminding := len(df_neu))
+    print("Negative:", len(df_neg))
+
+    # ---------- BALANCE DATASET (VERY IMPORTANT) ----------
+    min_class = min(len(df_pos), len(df_neg), len(df_neu))
+
+    df_pos = df_pos.sample(min_class, random_state=42)
+    df_neg = df_neg.sample(min_class, random_state=42)
+    df_neu = df_neu.sample(min_class, random_state=42)
+
+    # combine
+    df = pd.concat([df_pos, df_neg, df_neu])
+
+    # ---------- NOW COUNTS ----------
+    positive_count = (df['sentiment'] == 'positive').sum()
+    neutral_count = (df['sentiment'] == 'neutral').sum()
+    negative_count = (df['sentiment'] == 'negative').sum()
+
+    print("\nAfter balancing:")
+    print(f"✓ Positive reviews: {positive_count}")
+    print(f"✓ Neutral reviews: {neutral_count}")
+    print(f"✓ Negative reviews: {negative_count}")
     print(f"   ✓ Positive reviews: {positive_count} ({positive_count/len(df)*100:.2f}%)")
     print(f"   ✓ Negative reviews: {negative_count} ({negative_count/len(df)*100:.2f}%)")
     
@@ -128,11 +170,12 @@ def train_and_save_model(csv_path='Reviews.csv'):
     # Create TF-IDF features
     print("\n5. Creating TF-IDF features...")
     vectorizer = TfidfVectorizer(
-        max_features=5000,
-        ngram_range=(1, 2),
-        min_df=2,
-        max_df=0.8
+        max_features=3000,
+        ngram_range=(1,1),
+        min_df=5,
+        max_df=0.85
     )
+
     
     X_train_tfidf = vectorizer.fit_transform(X_train)
     X_test_tfidf = vectorizer.transform(X_test)
@@ -173,7 +216,9 @@ def train_and_save_model(csv_path='Reviews.csv'):
         'train_size': len(X_train),
         'total_reviews': len(df),
         'positive_count': positive_count,
-        'negative_count': negative_count
+        'negative_count': negative_count,
+        'neutral_count': neutral_count,
+
     }
     
     with open('model_metrics.pkl', 'wb') as f:
